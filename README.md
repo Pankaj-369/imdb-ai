@@ -1,36 +1,139 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# AI Movie Insight Builder
 
-## Getting Started
+I built this project as an internship assignment to convert an IMDb movie ID into a full movie insight view with AI-powered audience sentiment analysis.
 
-First, run the development server:
+## Objective
+
+Build a tool where a user enters an IMDb movie ID (example: `tt0133093`) and gets:
+
+- Movie title and poster
+- Cast list
+- Release year and rating
+- Short plot summary
+- AI summary of audience sentiment
+- Overall sentiment classification (`Positive`, `Mixed`, `Negative`)
+
+## What I Implemented
+
+### Core Features
+
+- Input for IMDb movie ID
+- Fetch movie details from TMDB (poster, cast, metadata)
+- Retrieve audience reviews from TMDB
+- Send reviews to Gemini for AI sentiment summary
+- Display all results in a clean and user-friendly UI
+
+### Additional Features
+
+- Responsive layout for desktop and mobile
+- Basic validation and graceful error handling
+- Smooth loading states and subtle animations
+- Modern, premium visual style without overcomplicating the UI
+
+## Setup Instructions
+
+### 1. Install dependencies
+
+```bash
+npm install
+```
+
+### 2. Create `.env.local` in the project root
+
+```bash
+TMDB_API_KEY=your_tmdb_api_key
+GEMINI_API_KEY=your_gemini_api_key
+```
+
+Optional Gemini alias supported by this codebase:
+
+```bash
+GOOGLE_GENERATIVE_AI_API_KEY=your_gemini_api_key
+```
+
+### 3. Run the app
 
 ```bash
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open: `http://localhost:3000`
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+### 4. Build for production
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run build
+npm start
+```
 
-## Learn More
+## How It Works
 
-To learn more about Next.js, take a look at the following resources:
+1. I enter IMDb ID in the UI.
+2. Frontend calls `GET /api/movie?imdbId=...`.
+3. Movie API route converts IMDb ID to TMDB ID using `/find/{external_id}`.
+4. It then fetches movie details, cast, and reviews using TMDB endpoints.
+5. Frontend calls `POST /api/sentiment` with movie title and reviews.
+6. Sentiment route sends review text to Gemini.
+7. Gemini returns a summary and sentiment label.
+8. UI renders all movie details and AI insights.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Tech Stack Rationale
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- Next.js App Router: I wanted one framework for frontend and backend API routes with easy Vercel deployment.
+- TypeScript: Safer API contracts and fewer runtime mistakes.
+- Tailwind CSS: Fast, maintainable UI styling with responsive design out of the box.
+- TMDB API: Better fit than OMDb for this assignment because it provides cast, reviews, and rich movie metadata.
+- Google Gemini API: Good for natural language summarization and sentiment extraction from review text.
 
-## Deploy on Vercel
+## API Routes
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- `app/api/movie/route.ts`
+  - Validates IMDb ID format
+  - Converts IMDb -> TMDB ID
+  - Fetches movie details, cast, and reviews
+- `app/api/sentiment/route.ts`
+  - Validates review payload
+  - Calls Gemini
+  - Returns sentiment summary and classification
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Validation and Error Handling
+
+Handled cases:
+
+- Invalid IMDb ID format
+- Movie not found
+- Missing API keys
+- No reviews found
+- TMDB request failure
+- Gemini quota/model/response issues
+- Network/API route failures
+
+## Assumptions
+
+- TMDB has data for the IMDb ID provided.
+- TMDB reviews are representative enough for a useful sentiment summary.
+- Gemini key has active quota and permission for supported models.
+- Users provide one IMDb ID per request and wait for synchronous response.
+
+## Limitations
+
+- Review analysis depends on how many reviews TMDB has for that movie.
+- Sentiment can vary because LLM output is probabilistic.
+- No persistent caching yet, so repeated queries call external APIs again.
+
+## Future Improvements
+
+- Add caching by IMDb ID to reduce repeated API calls.
+- Add pagination for large review sets.
+- Add automated tests for API routes and UI.
+- Add observability/logging for production troubleshooting.
+
+## Deployment
+
+This project is deployment-ready for Vercel.
+
+- No separate backend server needed
+- No AWS setup required
+- All server logic runs in Next.js API routes
+
+
